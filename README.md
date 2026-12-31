@@ -1,5 +1,7 @@
 # MATLAB-Utils
 
+Compatibility edition based on Yulab-ZJU/MATLAB-Utils, with general data integrity and resampling helpers. Load only one edition per MATLAB session.
+
 Integrated MATLAB utilities for data processing, visualization, statistics, electrophysiology workflows, and UI helpers.
 
 This repository is organized around the MATLAB package `+mu`, standalone preprocessing and toolbox APIs, callback handlers, and UI apps. Functions marked as external-toolbox wrappers may require FieldTrip, EEGLAB, Psychtoolbox, Kilosort, psignifit, or other third-party dependencies.
@@ -9,7 +11,7 @@ This repository is organized around the MATLAB package `+mu`, standalone preproc
 Clone the repository and run the initializer from MATLAB:
 
 ```matlab
-git clone git@github.com:Yulab-ZJU/MATLAB-Utils.git
+git clone git@github.com:springZJU/MATLAB-Utils.git
 cd MATLAB-Utils
 initMATLABUtils
 ```
@@ -195,7 +197,6 @@ updateMATLABUtils
 | Function | Purpose |
 |---|---|
 | `mu.exportFigure2PDF` | Export a MATLAB figure to PDF with specified width and height in millimeters. |
-| `mu.exportBoth` | Export a figure to PDF (mm-exact, via `mu.exportFigure2PDF`) plus a raster copy (jpg/png/fig) in one call; accepts a path with or without extension. |
 | `mu.exportgraphics` | Extended `exportgraphics` supporting axes arrays and overlapped axes. |
 | `mu.load` | Load variables while skipping loading if variables already exist in the workspace. |
 | `mu.print` | Print or export figures while skipping existing files. |
@@ -252,7 +253,6 @@ updateMATLABUtils
 |---|---|
 | `mu_ica` | Perform ICA on trial data. |
 | `mu_ica_reconstructData` | Reconstruct trial data after removing selected independent components. |
-| `mu.icaAutoSelect` | Predict which ICA components to remove using the trained model (`rule` = `"thr"` or `"k"`). |
 
 #### 4.6 Granger causality and spatial statistics
 
@@ -285,8 +285,6 @@ updateMATLABUtils
 | Function | Purpose |
 |---|---|
 | `mu.bdfNbchan` | Number of signal channels declared in a BDF/EDF file header; use it instead of hard-coding channel counts. |
-| `mu.neuracleBadChs` | Non-EEG (auxiliary) channels of a Neuracle recording, derived from the channel count. |
-| `mu.neuracle32Neighbours` | Anatomical neighbours for the Neuracle 32-channel montage, usable with `mu_interpolateBadChannels`. |
 | `mu.tdtDuration` | Real recording duration of a TDT block in seconds; `data.info.duration` is a datestr, not seconds. |
 | `mu.sevCheck` | Structural integrity check for the `.sev` files of a TDT block (truncated files silently corrupt fs and sample counts). |
 | `mu.binPath` | Canonical location of an exported binary: `<tank>\BIN\<Block-N>_<store>.bin`, with a legacy flag for historical `<block>\Wave.bin`. |
@@ -299,9 +297,6 @@ updateMATLABUtils
 | `mu_selectSpikes` | Extract spike times or spike trains aligned to trial events. |
 | `mu_calFR` | Calculate firing rate from spike data. |
 | `mu_calLatency` | Estimate response latency from spike responses. |
-| `mu.calLatencyDual` | Response latency with automatic upward/downward detection (Poisson criterion). |
-| `mu.isOnsetResp` | Onset-response flag (H_on): per-condition one-tailed t-test + minimum FR, all/any rule. |
-| `mu.isChangeResp` | Change-response flag (H_change): bootstrap of FR difference + latency + minimum spikes. |
 | `mu_calPSTH` | Calculate peri-stimulus time histograms. |
 | `mu_plotFRA` | Plot frequency-response-area results. |
 | `mu_plotRaster` | Plot spike rasters. |

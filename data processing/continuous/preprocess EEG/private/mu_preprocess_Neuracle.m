@@ -12,7 +12,7 @@ mu.parsestruct(opts);
 
 %% Data loading
 % convert ROOTPATH to char
-ROOTPATH = char(ROOTPATH); 
+ROOTPATH = char(ROOTPATH);
 if ~strcmp(ROOTPATH(end), '\')
     ROOTPATH = [ROOTPATH, '\'];
 end
@@ -65,10 +65,10 @@ if exist("trialsData", "var") && exist("rules", "var")
     % assert(codes(1) == 1, "Head information lost. Code should start with 1.");
     
     % exclude non-stimulus/cue codes
-    exIdx = ismember(codes, [1; 2; 3]) | isnan(codes) | ~ismember(codes, 255) | latency > size(EEG.data, 2) - fix(window(2) / 1000 * fs);
+    exIdx = ismember(codes, [1; 2; 3]) | isnan(codes) | ~ismember(codes, rules.code) | latency > size(EEG.data, 2) - fix(window(2) / 1000 * fs);
     codes(exIdx) = [];
     latency(exIdx) = [];
-    
+
     % For EEG-App latest version
     if isfield(trialAll, "events")
         % validate
@@ -116,20 +116,15 @@ if mu.OptionState.create(opts.icaOpt).toLogical && nargout >= 4
     else
         fprintf("\nICA result does not exist. Performing ICA on data...\n\n");
         channels = 1:size(trialsEEG{1}, 1);
-        if isfield(opts, 'autoMode') && opts.autoMode
-            % headless: no preview figure, no interactive bad-channel prompt
-            bc = [];
-        else
-            Fig = mu_plotWaveArray(struct("chMean", mu.calchMean(trialsEEG), "chErr", mu.calchStd(trialsEEG)), window);
-            mu.addTitle(Fig, "Original");
-            mu.scaleAxes(Fig, "y", [-20, 20], "symOpts", "max");
-            bc = validateinput(sprintf('Input extra bad channels (besides [%s]): ', strjoin(string(badChs), ', ')), ...
-                               @(x) isempty(x) || all(fix(x) == x & x > 0));
-            if isvalid(Fig)
-                close(Fig);
-            end
-        end
+        Fig = mu_plotWaveArray(struct("chMean", mu.calchMean(trialsEEG), "chErr", mu.calchStd(trialsEEG)), window);
+        mu.addTitle(Fig, "Original");
+        mu.scaleAxes(Fig, "y", [-20, 20], "symOpts", "max");
+        bc = validateinput(sprintf('Input extra bad channels (besides [%s]): ', strjoin(string(badChs), ', ')), ...
+                           @(x) isempty(x) || all(fix(x) == x & x > 0));
         badChs = [badChs(:); bc(:)]';
+        if isvalid(Fig)
+            close(Fig);
+        end
 
         % first trial exclusion
         tIdx = mu_excludeTrials(trialsEEG, 0.4, 20, "userDefineOpt", "off", "badCHs", badChs);
@@ -160,15 +155,7 @@ if mu.OptionState.create(opts.icaOpt).toLogical && nargout >= 4
         fprintf("\nThe total number of trials included in ICA is %d.\n", numel(idx));
         fprintf("ICA time span: [%g, %g] ms relative to sitmulus onset.\n", windowICA(1), windowICA(2));
         temp = mu.cutdata(trialsEEG(idx), window, windowICA);
-        if isfield(opts, 'icaICs') && ~isempty(opts.icaICs)
-            [comp, ICs] = mu_ica(temp, window, fs, EEGPos, "chs2doICA", channels, "ICs", opts.icaICs);
-        elseif isfield(opts, 'autoICSelect') && opts.autoICSelect
-            [comp, ICs] = mu_ica(temp, window, fs, EEGPos, "chs2doICA", channels, ...
-                "autoModel", opts.autoICModel, "autoRule", opts.autoICRule, ...
-                "autoThr", opts.autoICThr);
-        else
-            [comp, ICs] = mu_ica(temp, window, fs, EEGPos, "chs2doICA", channels);
-        end
+        [comp, ICs] = mu_ica(temp, window, fs, EEGPos, "chs2doICA", channels);
     end
     
     % reconstruct data
@@ -176,22 +163,6 @@ if mu.OptionState.create(opts.icaOpt).toLogical && nargout >= 4
     trialsEEG = mu_ica_reconstructData(trialsEEG, comp, ICs);
     trialsEEG = cellfun(@(x) mu.insertrows(x, badChs), trialsEEG, "UniformOutput", false);
     trialsEEG = mu_interpolateBadChannels(trialsEEG, badChs, EEGPos.neighbours);
-
-    % detect flat ("dead") channels that were never flagged as bad: their std is
-    % ~0 uV, so they silently drag down averages and distort ICA topographies.
-    if isfield(opts, 'detectBadChs') && opts.detectBadChs
-        Xall = cat(2, trialsEEG{:});
-        sCh  = std(Xall, 0, 2);
-        dead = find(sCh < opts.badChThreshold)';
-        dead = setdiff(dead, badChs);
-        if ~isempty(dead)
-            nbs = mu.neuracle32Neighbours();
-            trialsEEG = mu_interpolateBadChannels(trialsEEG, dead, nbs);
-            badChs = sort(union(badChs, dead), "ascend");
-            fprintf('\n[preprocess] flat channels detected and interpolated: %s\n', ...
-                strjoin(string(EEGPos.channelNames(dead)), ', '));
-        end
-    end
 
     comp.channels = channels;
     comp.ICs = ICs;
@@ -222,7 +193,6 @@ end
 
 % convert latency to time, unit: sec
 latency = latency / fs;
-trialAll = trialAll(1:length(latency));
 trialAll = mu.addfield(trialAll, "latency", latency);
 
 return;
